@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>URL Blocker settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>URL Blocker</h1>
+      <label class="switch"><input type="checkbox" id="paused"> Paused</label>
+    </header>
+
+    <section>
+      <h2>Add a pattern</h2>
+      <form id="add-form">
+        <input id="pattern" placeholder="doubleclick.net · https://example.com/ads/* · /banner\d+\.png/" autocomplete="off" spellcheck="false">
+        <button type="submit">Add</button>
+      </form>
+      <p id="add-error" class="error" hidden></p>
+      <details>
+        <summary>Pattern syntax</summary>
+        <table>
+          <tr><td><code>example.com</code></td><td>The domain and all its subdomains, any scheme and path.</td></tr>
+          <tr><td><code>https://example.com/*</code></td><td>Wildcard URL. <code>*</code> matches any characters. Without <code>*</code> at the end the whole URL must match.</td></tr>
+          <tr><td><code>example.com/ads/*</code></td><td>Wildcard without a scheme: anchored to the domain and its subdomains.</td></tr>
+          <tr><td><code>*/ads/*</code></td><td><code>/ads/</code> anywhere in the URL.</td></tr>
+          <tr><td><code>/regex/</code></td><td>Regular expression in RE2 syntax (no lookarounds or backreferences), case-insensitive.</td></tr>
+          <tr><td><code>||ads.example.com^</code></td><td>Raw Chrome <code>urlFilter</code> syntax, passed through unchanged.</td></tr>
+        </table>
+      </details>
+    </section>
+
+    <section>
+      <h2>Test a URL</h2>
+      <input id="test-url" placeholder="https://securepubads.g.doubleclick.net/tag/js/gpt.js" autocomplete="off" spellcheck="false">
+      <p id="test-result" class="muted"></p>
+    </section>
+
+    <section>
+      <div class="list-head">
+        <h2>Block list <span id="count" class="muted"></span></h2>
+        <input id="filter" placeholder="Filter" autocomplete="off" spellcheck="false">
+      </div>
+      <ul id="rules"></ul>
+    </section>
+
+    <section>
+      <h2>Import and export</h2>
+      <p class="muted">Plain text (one pattern per line, <code>#</code> for comments) or the JSON export. Imported patterns are added to the list; duplicates are skipped.</p>
+      <div class="row">
+        <button id="export-txt" type="button">Export .txt</button>
+        <button id="export-json" type="button">Export .json</button>
+        <label class="button">Import file<input id="import-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></label>
+        <button id="clear" type="button" class="danger">Remove all</button>
+      </div>
+      <p id="io-status" class="muted"></p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

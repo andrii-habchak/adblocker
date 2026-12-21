@@ -1,0 +1,12 @@
+{
+  "name": "url-blocker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension that blocks URLs matching a user-defined list of domains, wildcards and regexes.",
+  "scripts": {
+    "test": "node --test",
+    "icons": "python3 scripts/make-icons.py src/icons",
+    "zip": "cd src && zip -r ../url-blocker.zip . -x '.*'"
+  }
+}
