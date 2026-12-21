@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  addNewDefaults,
   formatList,
+  hostInDomain,
+  toAllowRule,
   mergeRules,
   parseList,
   patternKind,
@@ -89,4 +92,34 @@ test('bundled default list is valid', async () => {
   const list = parseList(await readFile(new URL('../src/defaults.txt', import.meta.url), 'utf8'));
   assert.ok(list.length > 10);
   for (const { pattern } of list) assert.equal(toCondition(pattern).error, undefined, pattern);
+});
+
+test('hostInDomain matches the domain and subdomains only', () => {
+  assert.ok(hostInDomain('yandex.ru', 'yandex.ru'));
+  assert.ok(hostInDomain('mc.yandex.ru', 'yandex.ru'));
+  assert.ok(!hostInDomain('notyandex.ru', 'yandex.ru'));
+});
+
+test('allow rule outranks block rules', () => {
+  const allow = toAllowRule('ads.example.com', 1_000_000);
+  const { rule: block } = toRule('example.com', 1);
+  assert.ok(allow.priority > block.priority);
+  assert.deepEqual(allow.condition.requestDomains, ['ads.example.com']);
+  assert.equal(allow.action.type, 'allow');
+});
+
+test('new defaults reach existing installs, deleted ones stay deleted', () => {
+  const defaults = [{ pattern: 'a.com', enabled: true }, { pattern: 'b.com', enabled: true }];
+  // Fresh install
+  const fresh = addNewDefaults({ rules: [], allowed: [] }, defaults);
+  assert.deepEqual(fresh.rules.map((r) => r.pattern), ['a.com', 'b.com']);
+  // Old install without seenDefaults: everything it has counts as seen, new ones are added
+  const old = addNewDefaults({ rules: [{ pattern: 'a.com', enabled: true }] }, defaults);
+  assert.deepEqual(old.rules.map((r) => r.pattern), ['a.com', 'b.com']);
+  // User deleted b.com, then an update adds c.com: only c.com comes in
+  const after = addNewDefaults(
+    { rules: [{ pattern: 'a.com', enabled: true }], seenDefaults: ['a.com', 'b.com'] },
+    [...defaults, { pattern: 'c.com', enabled: true }],
+  );
+  assert.deepEqual(after.rules.map((r) => r.pattern), ['a.com', 'c.com']);
 });

@@ -1,12 +1,14 @@
-import { parseList, toRule } from './lib/patterns.js';
+import { addNewDefaults, hostInDomain, parseList, toAllowRule, toRule } from './lib/patterns.js';
 import { loadSettings, onSettingsChanged, saveSettings } from './lib/store.js';
+import { flushTabs, recordRequest, resetTab, forgetTab } from './lib/tabs.js';
 
 const DEFAULT_LIST_URL = chrome.runtime.getURL('defaults.txt');
+const ALLOW_ID_OFFSET = 1_000_000;
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
-  if (reason === 'install') {
-    const text = await (await fetch(DEFAULT_LIST_URL)).text();
-    await saveSettings({ rules: parseList(text), paused: false });
+  if (reason === 'install' || reason === 'update') {
+    const defaults = parseList(await (await fetch(DEFAULT_LIST_URL)).text());
+    await saveSettings(addNewDefaults(await loadSettings(), defaults));
   }
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   await syncRules(await loadSettings());
@@ -14,7 +16,41 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 
 chrome.runtime.onStartup.addListener(async () => syncRules(await loadSettings()));
 
-onSettingsChanged((settings) => syncRules(settings));
+// --- Per-tab list of blocked (and allowed) domains, shown in the popup ---
+
+let allowed = [];
+loadSettings().then((s) => (allowed = s.allowed));
+
+chrome.webRequest.onBeforeRequest.addListener(
+  ({ tabId, type, url }) => {
+    if (tabId < 0) return;
+    if (type === 'main_frame') {
+      resetTab(tabId);
+      return;
+    }
+    const host = new URL(url).hostname;
+    if (allowed.some((d) => hostInDomain(host, d))) recordRequest(tabId, 'allowed', host);
+  },
+  { urls: ['<all_urls>'] },
+);
+
+chrome.webRequest.onErrorOccurred.addListener(
+  ({ tabId, url, error }) => {
+    if (tabId < 0 || error !== 'net::ERR_BLOCKED_BY_CLIENT') return;
+    recordRequest(tabId, 'blocked', new URL(url).hostname);
+  },
+  { urls: ['<all_urls>'] },
+);
+
+chrome.tabs.onRemoved.addListener((tabId) => forgetTab(tabId));
+chrome.runtime.onSuspend?.addListener(flushTabs);
+
+// --- Settings -> declarativeNetRequest dynamic rules ---
+
+onSettingsChanged((settings) => {
+  allowed = settings.allowed ?? [];
+  syncRules(settings);
+});
 
 let queue = Promise.resolve();
 
@@ -24,7 +60,7 @@ function syncRules(settings) {
   return queue;
 }
 
-async function doSync({ rules, paused }) {
+async function doSync({ rules, allowed = [], paused }) {
   const errors = {};
   const addRules = [];
 
@@ -46,11 +82,12 @@ async function doSync({ rules, paused }) {
       }
       addRules.push(result.rule);
     }
+    allowed.forEach((domain, i) => addRules.push(toAllowRule(domain, ALLOW_ID_OFFSET + i)));
   }
 
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map((r) => r.id);
-  let active = addRules.length;
+  let active = addRules.filter((r) => r.action.type === 'block').length;
   try {
     await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   } catch (batchError) {
@@ -61,9 +98,10 @@ async function doSync({ rules, paused }) {
     for (const rule of addRules) {
       try {
         await chrome.declarativeNetRequest.updateDynamicRules({ addRules: [rule] });
-        active++;
+        if (rule.action.type === 'block') active++;
       } catch (e) {
-        errors[rules[rule.id - 1].pattern] = e.message;
+        if (rule.id < ALLOW_ID_OFFSET) errors[rules[rule.id - 1].pattern] = e.message;
+        else console.warn('Allow rule rejected', rule, e);
       }
     }
   }

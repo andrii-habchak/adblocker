@@ -5,11 +5,24 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>URL Blocker</h1>
-  <p id="status" class="muted"></p>
-  <label class="switch"><input type="checkbox" id="paused"> Pause blocking</label>
-  <button id="block-site" type="button" hidden></button>
-  <button id="settings" type="button">Settings</button>
+  <header>
+    <h1>URL Blocker</h1>
+    <span id="status" class="muted"></span>
+  </header>
+
+  <button id="pause" type="button" class="primary"></button>
+
+  <section id="page" hidden>
+    <h2>Blocked on this page</h2>
+    <p id="empty" class="muted" hidden>Nothing blocked yet. Reload the page if it was open before the extension started.</p>
+    <ul id="domains"></ul>
+    <button id="reload" type="button" hidden>Reload page to apply</button>
+  </section>
+
+  <div class="row">
+    <button id="block-site" type="button" hidden></button>
+    <button id="settings" type="button">Settings</button>
+  </div>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

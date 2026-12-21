@@ -1,4 +1,4 @@
-import { formatList, mergeRules, parseList, patternKind, patternMatches, toCondition } from '../lib/patterns.js';
+import { formatList, hostInDomain, mergeRules, parseList, patternKind, patternMatches, toCondition } from '../lib/patterns.js';
 import { loadSettings, loadSyncStatus, onSettingsChanged, updateSettings } from '../lib/store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -46,6 +46,12 @@ $('rules').addEventListener('click', (e) => {
   if (!e.target.matches('button.remove')) return;
   const index = Number(e.target.closest('li').dataset.index);
   updateSettings((s) => ({ ...s, rules: s.rules.filter((_, i) => i !== index) }));
+});
+
+$('allowed').addEventListener('click', (e) => {
+  if (!e.target.matches('button.remove')) return;
+  const domain = e.target.closest('li').dataset.domain;
+  updateSettings((s) => ({ ...s, allowed: s.allowed.filter((d) => d !== domain) }));
 });
 
 $('export-txt').addEventListener('click', () => download('url-blocker.txt', formatList(settings.rules), 'text/plain'));
@@ -119,7 +125,23 @@ async function render() {
       return li;
     });
   $('rules').replaceChildren(...items);
+  renderAllowed();
   renderTest();
+}
+
+function renderAllowed() {
+  $('allowed-count').textContent = `(${settings.allowed.length})`;
+  $('allowed').replaceChildren(
+    ...settings.allowed.map((domain) => {
+      const li = document.createElement('li');
+      li.dataset.domain = domain;
+      li.append(
+        Object.assign(document.createElement('code'), { textContent: domain }),
+        Object.assign(document.createElement('button'), { className: 'remove', textContent: '×', title: 'Block again', type: 'button' }),
+      );
+      return li;
+    }),
+  );
 }
 
 function renderTest() {
@@ -131,9 +153,17 @@ function renderTest() {
     return;
   }
   const hits = settings.rules.filter((r) => r.enabled && patternMatches(r.pattern, url));
+  let host = '';
+  try {
+    host = new URL(url).hostname;
+  } catch {}
+  const allowedBy = settings.allowed.find((d) => hostInDomain(host, d));
   if (settings.paused) {
     out.textContent = 'Blocking is paused.';
     out.className = 'muted';
+  } else if (hits.length && allowedBy) {
+    out.textContent = `Allowed: ${allowedBy} is on the allowed list (would be blocked by ${hits.map((r) => r.pattern).join(', ')}).`;
+    out.className = 'allowed';
   } else if (hits.length) {
     out.textContent = `Blocked by: ${hits.map((r) => r.pattern).join(', ')}`;
     out.className = 'blocked';

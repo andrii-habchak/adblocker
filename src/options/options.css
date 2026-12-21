@@ -54,6 +54,10 @@ details td { padding: 3px 12px 3px 0; vertical-align: top; }
 
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .list-head input { max-width: 220px; }
+#allowed { list-style: none; padding: 0; margin: 8px 0 0; }
+#allowed li { display: flex; justify-content: space-between; align-items: center; padding: 4px; border-bottom: 1px solid var(--line); }
+#allowed button.remove { border: 0; font-size: 16px; padding: 0 6px; color: var(--muted); }
+#allowed button.remove:hover { color: var(--accent); }
 #rules { list-style: none; padding: 0; margin: 8px 0 0; }
 #rules li {
   display: grid;

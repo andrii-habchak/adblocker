@@ -172,3 +172,29 @@ export function patternMatches(pattern, url) {
   const re = regexFilter ? new RegExp(regexFilter, 'i') : urlFilterToRegExp(urlFilter);
   return re.test(url);
 }
+
+/** True if host is the domain or one of its subdomains. */
+export function hostInDomain(host, domain) {
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+/** Domain-level allow rule: higher priority than block rules, so it wins. */
+export function toAllowRule(domain, id) {
+  return {
+    id,
+    priority: 2,
+    action: { type: 'allow' },
+    condition: { requestDomains: [domain], resourceTypes: RESOURCE_TYPES },
+  };
+}
+
+/**
+ * Adds bundled default patterns the user has not seen before, so new defaults reach
+ * existing installs while defaults the user deleted stay deleted.
+ */
+export function addNewDefaults(settings, defaults) {
+  const seen = new Set(settings.seenDefaults ?? settings.rules.map((r) => r.pattern));
+  const fresh = defaults.filter((d) => !seen.has(d.pattern));
+  const { rules } = mergeRules(settings.rules, fresh);
+  return { ...settings, rules, seenDefaults: [...new Set([...seen, ...defaults.map((d) => d.pattern)])] };
+}

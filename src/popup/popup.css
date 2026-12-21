@@ -1,25 +1,43 @@
 :root {
   color-scheme: light dark;
+  --fg: light-dark(#1d1d1f, #e8e8ea);
+  --muted: light-dark(#6b6b70, #9a9aa0);
+  --line: light-dark(#e3e3e6, #34343a);
+  --accent: #c62828;
   font: 13px/1.4 system-ui, sans-serif;
-  color: light-dark(#1d1d1f, #e8e8ea);
+  color: var(--fg);
   background: light-dark(#fff, #1e1e20);
 }
-body { width: 240px; margin: 12px; display: flex; flex-direction: column; gap: 10px; }
+body { width: 300px; margin: 12px; display: flex; flex-direction: column; gap: 10px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 h1 { font-size: 15px; margin: 0; }
+h2 { font-size: 12px; margin: 0 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 p { margin: 0; }
-.muted { color: light-dark(#6b6b70, #9a9aa0); }
-.switch { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.muted { color: var(--muted); font-size: 12px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+
 button {
   font: inherit;
-  padding: 6px 10px;
-  border: 1px solid light-dark(#e3e3e6, #34343a);
+  padding: 7px 10px;
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: transparent;
   color: inherit;
   cursor: pointer;
-  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#block-site { color: #c62828; }
+button:disabled { cursor: default; opacity: .6; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary.paused { background: #2e7d32; border-color: #2e7d32; }
+#block-site { color: var(--accent); }
+
+#domains { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+#domains li { border-bottom: 1px solid var(--line); }
+#domains label { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 2px; cursor: pointer; }
+#domains .host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#domains .count { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+#domains li.off .host { color: var(--muted); text-decoration: line-through; }
+#reload { margin-top: 8px; width: 100%; }

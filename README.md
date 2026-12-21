@@ -3,8 +3,9 @@
 A small Chrome extension (Manifest V3) that blocks requests to URLs matching your own list.
 It ships with a starter list of common ad networks, so it works as a basic ad blocker out of the box.
 
-Blocking uses Chrome's `declarativeNetRequest` API: Chrome applies the rules itself, the extension
-never sees your traffic, and it needs no host permissions.
+Blocking uses Chrome's `declarativeNetRequest` API, so Chrome applies the rules itself.
+The extension also watches which requests were blocked (`webRequest`, read-only) so the popup can list
+the blocked domains of the open page. That is why Chrome asks for access to all sites.
 
 ## Install
 
@@ -27,19 +28,23 @@ Rules block every resource type, including page loads (you get Chrome's "blocked
 
 ## Using it
 
-- **Popup**: pause blocking, add the current site's domain, open settings.
-- **Settings page**: add, disable or remove patterns, test a URL against the list, and import or export it.
-  Patterns Chrome rejects (for example an unsupported regex) are flagged in red.
+- **Popup**: pause or resume blocking, see the domains blocked on the open page, block the current site,
+  open settings. Uncheck a blocked domain to allow it everywhere; reload the page to apply.
+- **Settings page**: add, disable or remove patterns, review the allowed domains, test a URL against
+  the list, and import or export it. Patterns Chrome rejects (for example an unsupported regex) are flagged in red.
 
 ## Where the list is stored
 
-The list lives in `chrome.storage.local` under the `settings` key, as `{ rules: [{ pattern, enabled }], paused }`.
+The list lives in `chrome.storage.local` under the `settings` key, as
+`{ rules: [{ pattern, enabled }], allowed: [domain], paused, seenDefaults }`.
 The background worker rebuilds Chrome's dynamic rules from it whenever it changes.
 
 - It stays on this computer and survives browser restarts and extension updates.
 - It is removed when the extension is uninstalled, so use **Export** for a backup.
 - Export as `.txt` (one pattern per line, `#` for comments) or `.json`; import accepts both and skips duplicates.
-- The starter list is `src/defaults.txt` and is only loaded on first install.
+- The starter list is `src/defaults.txt`. On install and on every update, entries you have not seen
+  before are added; defaults you deleted are not brought back.
+- Allowed domains become `allow` rules with a higher priority than any block rule.
 
 Limits: Chrome allows 30,000 dynamic rules per extension, of which at most 1,000 can be regexes.
 
@@ -51,11 +56,14 @@ npm run zip       # package src/ into url-blocker.zip
 npm run icons     # regenerate the toolbar icons
 ```
 
+`popup/popup.html?tab=<tabId>` opens the popup for a given tab in a normal browser tab, for debugging.
+
 After editing files under `src/`, press the reload button on the extension card in `chrome://extensions`.
 
 Layout:
 
 - `src/lib/patterns.js`: pattern → rule conversion, URL matching, list import/export (pure, tested).
 - `src/lib/store.js`: settings in `chrome.storage.local`.
-- `src/background.js`: syncs settings to `declarativeNetRequest` dynamic rules.
+- `src/lib/tabs.js`: per-tab record of blocked and allowed domains, kept in `chrome.storage.session`.
+- `src/background.js`: syncs settings to `declarativeNetRequest` dynamic rules and records blocked requests.
 - `src/options/`, `src/popup/`: UI.

@@ -1,10 +1,10 @@
 // Settings live in chrome.storage.local under one key:
-//   { rules: [{ pattern, enabled }], paused: false }
+//   { rules: [{ pattern, enabled }], allowed: [domain], paused: false, seenDefaults: [pattern] }
 // The background worker turns them into dynamic DNR rules whenever they change.
 
 const KEY = 'settings';
 
-export const DEFAULT_SETTINGS = { rules: [], paused: false };
+export const DEFAULT_SETTINGS = { rules: [], allowed: [], paused: false };
 
 export async function loadSettings() {
   const { [KEY]: settings } = await chrome.storage.local.get(KEY);
